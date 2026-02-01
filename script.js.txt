@@ -1,0 +1,148 @@
+let user = {
+  name: "",
+  age: 0,
+  subject: "math",
+  score: 0,
+  level: 1,
+  history: [],
+  achievements: []
+};
+
+let currentAnswer = 0;
+
+// ---------- START ----------
+function start() {
+  user.name = name.value;
+  user.age = +age.value;
+  user.subject = subject.value;
+
+  load();
+
+  login.classList.add("hidden");
+  game.classList.remove("hidden");
+
+  welcome.innerText = `שלום ${user.name} 👋`;
+  update();
+  dailyChallenge();
+  newQuestion();
+}
+
+// ---------- QUESTIONS ----------
+function newQuestion() {
+  if (user.subject === "math") {
+    generateMath();
+  } else {
+    generateEnglish();
+  }
+}
+
+function generateMath() {
+  let max = user.level * 5;
+  let a = rand(1, max);
+  let b = rand(1, max);
+  let ops = ["+", "-", "*"];
+  let op = ops[Math.min(user.level - 1, ops.length - 1)];
+
+  question.innerText = `${a} ${op} ${b} = ?`;
+  currentAnswer = eval(`${a}${op}${b}`);
+}
+
+function generateEnglish() {
+  const words = [
+    ["dog", "כלב"],
+    ["cat", "חתול"],
+    ["house", "בית"],
+    ["car", "אוטו"]
+  ];
+  let w = words[rand(0, words.length - 1)];
+  question.innerText = `תרגם: ${w[0]}`;
+  currentAnswer = w[1];
+}
+
+// ---------- CHECK ----------
+function check() {
+  if (answer.value == currentAnswer) {
+    user.score += 10;
+    msg.innerText = "✔️ נכון!";
+    user.history.push(user.score);
+    checkLevel();
+    checkAchievements();
+  } else {
+    msg.innerText = "❌ לא נכון";
+  }
+
+  save();
+  update();
+  newQuestion();
+}
+
+// ---------- LEVEL ----------
+function checkLevel() {
+  if (user.score >= user.level * 40) {
+    user.level++;
+    msg.innerText += " 🎉 עלית רמה!";
+  }
+}
+
+// ---------- DAILY ----------
+function dailyChallenge() {
+  const today = new Date().toDateString();
+  if (localStorage.getItem("daily") !== today) {
+    user.score += 20;
+    localStorage.setItem("daily", today);
+    msg.innerText = "🔥 אתגר יומי הושלם! +20";
+  }
+}
+
+// ---------- ACHIEVEMENTS ----------
+function checkAchievements() {
+  if (user.score >= 50 && !user.achievements.includes("מתחיל")) {
+    user.achievements.push("מתחיל");
+  }
+  if (user.level >= 3 && !user.achievements.includes("מתקדם")) {
+    user.achievements.push("מתקדם");
+  }
+}
+
+// ---------- UI ----------
+function update() {
+  score.innerText = user.score;
+  level.innerText = user.level;
+
+  achievements.innerHTML = "";
+  user.achievements.forEach(a => {
+    achievements.innerHTML += `<li>${a}</li>`;
+  });
+
+  drawChart();
+}
+
+// ---------- CHART ----------
+function drawChart() {
+  let ctx = chart.getContext("2d");
+  ctx.clearRect(0, 0, 300, 150);
+
+  ctx.beginPath();
+  ctx.moveTo(0, 150);
+
+  user.history.forEach((v, i) => {
+    ctx.lineTo(i * 20, 150 - v);
+  });
+
+  ctx.stroke();
+}
+
+// ---------- STORAGE ----------
+function save() {
+  localStorage.setItem("smartCoach", JSON.stringify(user));
+}
+
+function load() {
+  let data = localStorage.getItem("smartCoach");
+  if (data) user = JSON.parse(data);
+}
+
+// ---------- UTILS ----------
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
